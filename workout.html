@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💪 运动计划</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0a0a0a;color:#e0e0e0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+input::-webkit-inner-spin-button{opacity:.4}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:#333;border-radius:2px}
+#nav{position:fixed;top:0;left:0;right:0;height:48px;background:rgba(0,0,0,.88);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;gap:8px;z-index:100}
+.tb{padding:6px 18px;border-radius:20px;font-size:13px;transition:all .15s}
+.tb.on{background:rgba(39,234,182,.12);border:1px solid #27eab6;color:#27eab6;font-weight:600}
+.tb:not(.on){background:transparent;border:1px solid rgba(255,255,255,.12);color:#888}
+#main{padding:64px 16px 40px;max-width:900px;margin:0 auto}
+.card{background:#141414;border:1px solid #1e1e1e;border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.week-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.dc{min-width:278px;max-width:310px;flex-shrink:0;scroll-snap-align:start;background:#111;border:1px solid #1e1e1e;border-radius:12px;padding:14px}
+.dc.today{border-color:rgba(39,234,182,.4)}
+.dc.rest{opacity:.45;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:120px}
+.slbl{font-size:10px;color:#555;text-transform:uppercase;letter-spacing:.5px;margin:10px 0 6px}
+.slbl:first-child{margin-top:0}
+.ml{background:#161616;border:1px solid #222;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.ml-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:4px}
+.rb{font-size:11px;color:#27eab6;background:rgba(39,234,182,.08);border:1px solid rgba(39,234,182,.18);border-radius:4px;padding:2px 7px;white-space:nowrap}
+.lr{display:flex;gap:8px;flex-wrap:wrap}
+.lf{display:flex;flex-direction:column;align-items:center;gap:2px}
+.lf label{font-size:10px;color:#666}
+.lf input{width:58px;background:#111;border:1px solid #2a2a2a;border-radius:5px;color:#e0e0e0;font-size:13px;padding:4px 5px;text-align:center}
+.lf input:focus,.lf input.wide:focus{outline:none;border-color:#27eab6}
+.lf input.wide{width:70px}
+.aw{background:#0f0f0f;border:1px solid #1a1a1a;border-radius:8px;margin-bottom:6px;overflow:hidden}
+.ah{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;cursor:pointer}
+.ah:hover{background:rgba(255,255,255,.03)}
+.dot{width:6px;height:6px;border-radius:50%;background:#27eab6;display:inline-block}
+.ad{padding:8px 12px 12px;border-top:1px solid #1a1a1a}
+.gr{display:flex;align-items:center;gap:8px;padding:6px 12px 2px;flex-wrap:wrap}
+.fi{background:#111;border:1px solid #2a2a2a;border-radius:5px;color:#e0e0e0;font-size:13px;padding:4px 6px}
+.fi:focus{outline:none;border-color:#27eab6}
+select.fi{padding:5px 8px}
+.pr-grid{display:flex;gap:20px;flex-wrap:wrap}
+.pi{display:flex;flex-direction:column;gap:3px}
+.pi label{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.5px}
+.pi .pir{display:flex;align-items:center;gap:4px}
+.pi input{width:80px;background:#111;border:1px solid #2a2a2a;border-radius:6px;color:#e0e0e0;font-size:14px;padding:5px 8px;text-align:right}
+.pi input:focus{outline:none;border-color:#27eab6}
+.ub{padding:4px 10px;border-radius:12px;border:1px solid #333;background:#1a1a1a;color:#aaa;font-size:12px}
+.mw{background:#111;border:1px solid #1e1e1e;border-radius:10px;margin-bottom:10px;overflow:hidden}
+.mh{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.mn{flex:1;background:transparent;border:none;color:#e0e0e0;font-size:14px;font-weight:600;outline:none;min-width:0}
+.mk{font-size:13px;color:#27eab6;font-weight:600;white-space:nowrap}
+.md{padding:10px 14px 14px;border-top:1px solid #1a1a1a;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.mf{display:flex;flex-direction:column;align-items:center;gap:3px}
+.mf label{font-size:11px;color:#666}
+.mi{display:flex;align-items:center;gap:3px}
+.mi input{width:64px;background:#111;border:1px solid;border-radius:6px;color:inherit;font-size:14px;font-weight:600;padding:5px 6px;text-align:center}
+.mi input:focus{outline:none}
+.mi span{font-size:11px;color:#555}
+.mkcal{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:2px}
+.mkcal .v{font-size:20px;font-weight:700;color:#27eab6}
+.mkcal .u{font-size:10px;color:#555}
+.tg{display:flex;gap:12px;flex-wrap:wrap}
+.ni{flex:1;min-width:60px}
+.nh{display:flex;justify-content:space-between;margin-bottom:3px}
+.nh span:first-child{font-size:11px;color:#777}
+.nh span:last-child{font-size:11px;font-weight:600}
+.pb{height:4px;background:#1a1a1a;border-radius:2px;overflow:hidden}
+.pf{height:100%;border-radius:2px;transition:width .3s}
+.btn-p{border:none;border-radius:8px;font-size:14px;font-weight:600;padding:8px 28px;background:#27eab6;color:#000}
+.btn-p:disabled{background:#1a1a1a;color:#444;cursor:default}
+.btn-o{background:transparent;border:1px dashed #2a2a2a;color:#555;width:100%;padding:10px;border-radius:8px;font-size:13px}
+.btn-o:hover{border-color:#27eab6;color:#27eab6}
+.btn-g{background:transparent;border:1px solid #2a2a2a;color:#777;padding:4px 12px;border-radius:6px;font-size:12px}
+.ib{background:none;border:none;color:#444;font-size:14px;padding:0 4px;line-height:1}
+.row{display:flex;align-items:center;gap:8px}
+.btw{justify-content:space-between}
+.empty{text-align:center;color:#444;font-size:13px;padding:40px 0}
+.bdg{font-size:10px;padding:1px 6px;border-radius:8px;background:rgba(39,234,182,.15);color:#27eab6;border:1px solid rgba(39,234,182,.3)}
+.tb-banner{background:#141414;border:1px solid #1e1e1e;border-radius:8px;padding:8px 12px;margin-bottom:12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.dn{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.dn button{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:8px;color:#aaa;font-size:16px;padding:6px 14px}
+.wec{background:#141414;border:1px solid #222;border-radius:12px;padding:20px;margin-bottom:20px;text-align:center}
+.cw{border:1px solid #1e1e1e;border-radius:10px;padding:12px;background:#111}
+</style>
+</head>
+<body>
+<nav id="nav">
+  <button class="tb on" onclick="switchTab('plan')">📋 运动计划</button>
+  <button class="tb" onclick="switchTab('nutrition')">🥗 饮食记录</button>
+  <button class="tb" onclick="switchTab('weight')">⚖️ 体重追踪</button>
+</nav>
+<div id="main"></div>
+<script>
+const SK='workout_v1';
+const DP={
+  id:'w1',name:'第1周 — 积累期',
+  nt:{p:180,c:300,f:70},
+  days:[
+    {id:'mon',label:'周一 — 深蹲日',rest:false,
+     main:[{id:'sq-mon',name:'背蹲',lift:'squat',pct:.75,sets:4,reps:'5'}],
+     acc:[
+       {id:'rdl-mon',name:'罗马尼亚硬拉',sets:3,reps:'8-10'},
+       {id:'lp-mon',name:'腿举',sets:3,reps:'10-12'},
+       {id:'gcm',t:'g',label:'三选一',sel:'lc-mon',opts:[
+         {id:'lc-mon',name:'腿弯举',sets:3,reps:'10-12'},
+         {id:'nc-mon',name:'北欧腿弯举',sets:3,reps:'6-8'},
+         {id:'ghr-mon',name:'GHR',sets:3,reps:'8-10'}]}]},
+    {id:'tue',label:'周二 — 卧推日',rest:false,
+     main:[{id:'bp-tue',name:'卧推',lift:'bench',pct:.75,sets:4,reps:'5'}],
+     acc:[
+       {id:'ohp-tue',name:'站姿推举',sets:3,reps:'8-10'},
+       {id:'inc-tue',name:'上斜哑铃卧推',sets:3,reps:'10-12'},
+       {id:'gct',t:'g',label:'三选一',sel:'pd-tue',opts:[
+         {id:'pd-tue',name:'绳索下压',sets:3,reps:'12-15'},
+         {id:'sc-tue',name:'法式推举',sets:3,reps:'10-12'},
+         {id:'dip-tue',name:'双杠臂屈伸',sets:3,reps:'8-12'}]}]},
+    {id:'wed',label:'周三 — 休息',rest:true,main:[],acc:[]},
+    {id:'thu',label:'周四 — 硬拉日',rest:false,
+     main:[{id:'dl-thu',name:'传统硬拉',lift:'deadlift',pct:.80,sets:3,reps:'3'}],
+     acc:[
+       {id:'gm-thu',name:'早安式体前屈',sets:3,reps:'8-10'},
+       {id:'lat-thu',name:'高位下拉',sets:3,reps:'10-12'},
+       {id:'gcr',t:'g',label:'三选一',sel:'bbr-thu',opts:[
+         {id:'bbr-thu',name:'杠铃划船',sets:3,reps:'8-10'},
+         {id:'cr-thu',name:'绳索坐姿划船',sets:3,reps:'10-12'},
+         {id:'dbr-thu',name:'哑铃单臂划船',sets:3,reps:'10-12'}]}]},
+    {id:'fri',label:'周五 — 补充日',rest:false,
+     main:[
+       {id:'bp-fri',name:'卧推',lift:'bench',pct:.70,sets:3,reps:'8'},
+       {id:'sq-fri',name:'背蹲',lift:'squat',pct:.65,sets:3,reps:'8'}],
+     acc:[
+       {id:'gcb',t:'g',label:'三选一',sel:'bc-fri',opts:[
+         {id:'bc-fri',name:'杠铃弯举',sets:3,reps:'10-12'},
+         {id:'hc-fri',name:'锤式弯举',sets:3,reps:'12-15'},
+         {id:'cc-fri',name:'绳索弯举',sets:3,reps:'12-15'}]}]},
+    {id:'sat',label:'周六 — 休息',rest:true,main:[],acc:[]},
+    {id:'sun',label:'周日 — 休息',rest:true,main:[],acc:[]}
+  ]
+};
+
+let S;
+function loadS(){try{const r=JSON.parse(localStorage.getItem(SK));if(r)return r;}catch{}
+  return{prs:{squat:0,bench:0,deadlift:0,unit:'kg'},plan:JSON.parse(JSON.stringify(DP)),logs:{},nutrition:{},weights:[]};}
+function sv(){try{localStorage.setItem(SK,JSON.stringify(S));}catch{}}
+
+function toISO(){const d=new Date();return`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;}
+function p2(n){return String(n).padStart(2,'0');}
+function addD(iso,n){const[y,m,d]=iso.split('-').map(Number),dt=new Date(y,m-1,d);dt.setDate(dt.getDate()+n);return`${dt.getFullYear()}-${p2(dt.getMonth()+1)}-${p2(dt.getDate())}`;}
+function disp(iso){const[y,m,d]=iso.split('-').map(Number),dt=new Date(y,m-1,d);return['周日','周一','周二','周三','周四','周五','周六'][dt.getDay()]+` ${m}月${d}日`;}
+function cw(pr,pct,unit){const s=unit==='kg'?2.5:5;return Math.round(pr*pct/s)*s;}
+function kcal(p,c,f){return Math.round((p||0)*4+(c||0)*4+(f||0)*9);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function todayIdx(){const d=new Date().getDay();return d===0?6:d-1;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function lg(dayId,date){const k=`${date}_${dayId}`;if(!S.logs[k])S.logs[k]={m:{},a:{},s:{}};return S.logs[k];}
+function gml(dayId,date,id){return lg(dayId,date).m[id]||{};}
+function gal(dayId,date,id){return lg(dayId,date).a[id]||{};}
+function gsl(dayId,date,gid,def){return lg(dayId,date).s[gid]||def;}
+
+let tab='plan',pDate=toISO(),nDate=toISO(),wDate=toISO(),exp=new Set();
+
+function switchTab(t){
+  tab=t;
+  document.querySelectorAll('.tb').forEach((b,i)=>b.classList.toggle('on',['plan','nutrition','weight'][i]===t));
+  render();
+}
+
+function render(){
+  document.getElementById('main').innerHTML=
+    tab==='plan'?rPlan():tab==='nutrition'?rNutrition():rWeight();
+  if(tab==='plan')setTimeout(()=>{const el=document.querySelector('.dc.today');if(el)el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'});},80);
+}
+
+// ── PLAN ────────────────────────────────────────────────────────────────────
+function rPlan(){
+  const p=S.plan,nt=p.nt||{};
+  const ntBanner=nt.p?`<div class="tb-banner">
+    <span style="font-size:11px;color:#555">📌 本周营养目标</span>
+    <span style="font-size:11px;color:#888">蛋白质 <b style="color:#5bb8f5">${nt.p}g</b></span>
+    <span style="font-size:11px;color:#888">碳水 <b style="color:#f5c842">${nt.c}g</b></span>
+    <span style="font-size:11px;color:#888">脂肪 <b style="color:#f59142">${nt.f}g</b></span>
+    <span style="font-size:11px;color:#888">热量 <b style="color:#27eab6">${kcal(nt.p,nt.c,nt.f)}kcal</b></span>
+  </div>`:'';
+  const isT=pDate===toISO();
+  const dn=`<div class="dn">
+    <button data-pd="-1">←</button>
+    <div style="text-align:center">
+      <div style="font-size:15px;font-weight:600;color:${isT?'#27eab6':'#e0e0e0'}">${disp(pDate)}</div>
+      ${isT?'<div style="font-size:10px;color:#27eab6">今天</div>':''}
+    </div>
+    <button data-pd="1" ${pDate>=toISO()?'disabled style="opacity:.3"':''}>→</button>
+  </div>`;
+  const prHtml=`<div class="card" style="margin-bottom:16px">
+    <div class="row btw" style="margin-bottom:12px">
+      <span style="font-size:13px;font-weight:600;color:#ccc">个人最佳 (PR)</span>
+      <button class="ub" data-unit-toggle>单位: ${S.prs.unit}</button>
+    </div>
+    <div class="pr-grid">
+      ${['squat','bench','deadlift'].map(l=>{
+        const lbl={squat:'深蹲',bench:'卧推',deadlift:'硬拉'}[l];
+        return`<div class="pi"><label>${lbl}</label><div class="pir">
+          <input type="number" min="0" step="2.5" value="${S.prs[l]||''}" placeholder="0" data-pr="${l}">
+          <span style="font-size:12px;color:#666">${S.prs.unit}</span></div></div>`;
+      }).join('')}
+    </div>
+  </div>`;
+  const ti=todayIdx();
+  return`<div style="margin-bottom:12px">
+    <h2 style="font-size:16px;font-weight:600;margin-bottom:8px">${p.name}</h2>${ntBanner}</div>
+    ${dn}${prHtml}
+    <div class="week-scroll">${p.days.map((d,i)=>rDayCard(d,i===ti)).join('')}</div>`;
+}
+
+function rDayCard(day,isT){
+  if(day.rest)return`<div class="dc rest" id="dc-${day.id}"><div style="font-size:28px;margin-bottom:6px">😴</div><div style="font-size:13px;color:#666">${day.label}</div></div>`;
+  return`<div class="dc${isT?' today':''}" id="dc-${day.id}">
+    <div class="row" style="margin-bottom:10px">
+      <span style="font-size:13px;font-weight:700;color:${isT?'#27eab6':'#ccc'}">${day.label}</span>
+      ${isT?'<span class="bdg">今天</span>':''}
+    </div>
+    ${day.main.length?`<div class="slbl">主项</div>${day.main.map(m=>rML(m,day.id)).join('')}`:''}
+    ${day.acc.length?`<div class="slbl">辅项</div>${day.acc.map(a=>rAcc(a,day.id)).join('')}`:''}
+  </div>`;
+}
+
+function rML(m,did){
+  const ml=gml(did,pDate,m.id),pr=S.prs[m.lift]||0;
+  const rw=pr>0?cw(pr,m.pct,S.prs.unit):null;
+  const rb=rw!==null?`<span class="rb" data-rl="${m.lift}" data-rp="${m.pct}" data-rd="${did}">参考 ${Math.round(m.pct*100)}% = ${rw} ${S.prs.unit}</span>`
+    :`<span style="font-size:11px;color:#555" data-rl="${m.lift}" data-rp="${m.pct}" data-rd="${did}">${pr===0?'请先填PR':''}</span>`;
+  return`<div class="ml">
+    <div class="ml-hdr">
+      <div><span style="font-size:14px;font-weight:600;color:#f0f0f0">${m.name}</span>
+      <span style="font-size:12px;color:#666;margin-left:8px">计划 ${m.sets}×${m.reps}</span></div>${rb}
+    </div>
+    <div class="lr">
+      ${lfi('main',did,m.id,'sets','实际组',ml.sets,''+m.sets,false)}
+      ${lfi('main',did,m.id,'reps','实际次',ml.reps,''+m.reps,true)}
+      ${lfi('main',did,m.id,'weight','使用重量',ml.weight,'—',false,true)}
+      ${lfi('main',did,m.id,'rpe','RPE',ml.rpe,'—')}
+    </div></div>`;
+}
+
+function lfi(fld,did,eid,prop,lbl,val,ph,isText,wide){
+  return`<div class="lf"><label>${lbl}</label><input type="${isText?'text':'number'}" ${isText?'':'min="0" step="'+(prop==='rpe'?'.5':'2.5')+'"'} value="${val??''}" placeholder="${ph}"
+    data-lf="${fld}" data-ld="${did}" data-le="${eid}" data-lp="${prop}" class="${wide?'wide':''}"></div>`;
+}
+
+function rAcc(a,did){
+  if(a.t==='g')return rGrp(a,did);
+  const al=gal(did,pDate,a.id),hasD=al.sets!==undefined||al.weight!==undefined||al.rpe!==undefined;
+  const eid=`exp-${did}-${a.id}`,isE=exp.has(eid);
+  return`<div class="aw"><div class="ah" data-exp="${eid}">
+    <div class="row" style="gap:6px"><span style="font-size:13px;color:#d0d0d0">${a.name}</span>
+    <span style="font-size:11px;color:#555">${a.sets}×${a.reps}</span>${hasD?'<span class="dot"></span>':''}</div>
+    <span style="color:#555;font-size:12px">${isE?'▲':'▼'}</span></div>
+    ${isE?`<div class="ad"><div class="lr">
+      ${lfi('acc',did,a.id,'sets','实际组',al.sets,''+a.sets,false)}
+      ${lfi('acc',did,a.id,'reps','实际次',al.reps,''+a.reps,true)}
+      ${lfi('acc',did,a.id,'weight','重量',al.weight,'—',false,true)}
+      ${lfi('acc',did,a.id,'rpe','RPE',al.rpe,'—')}
+    </div></div>`:''}
+  </div>`;
+}
+
+function rGrp(g,did){
+  const selId=gsl(did,pDate,g.id,g.sel),selOpt=g.opts.find(o=>o.id===selId)||g.opts[0];
+  const al=gal(did,pDate,selOpt.id),hasD=al.sets!==undefined||al.weight!==undefined||al.rpe!==undefined;
+  const eid=`exp-${did}-${g.id}`,isE=exp.has(eid);
+  return`<div class="aw">
+    <div class="gr"><span style="font-size:11px;color:#666;white-space:nowrap">${g.label}</span>
+      <select class="fi" style="flex:1;max-width:200px" data-sg="${g.id}" data-sd="${did}">
+        ${g.opts.map(o=>`<option value="${o.id}"${o.id===selId?' selected':''}>${o.name}</option>`).join('')}
+      </select></div>
+    <div class="ah" data-exp="${eid}" style="padding-top:4px">
+      <div class="row" style="gap:6px"><span style="font-size:12px;color:#aaa">${selOpt.sets}×${selOpt.reps}</span>
+      ${hasD?'<span class="dot"></span>':''}</div>
+      <span style="color:#555;font-size:12px">${isE?'▲':'▼'}</span></div>
+    ${isE?`<div class="ad"><div class="lr">
+      ${lfi('acc',did,selOpt.id,'sets','实际组',al.sets,''+selOpt.sets,false)}
+      ${lfi('acc',did,selOpt.id,'reps','实际次',al.reps,''+selOpt.reps,true)}
+      ${lfi('acc',did,selOpt.id,'weight','重量',al.weight,'—',false,true)}
+      ${lfi('acc',did,selOpt.id,'rpe','RPE',al.rpe,'—')}
+    </div></div>`:''}
+  </div>`;
+}
+
+function updRef(){
+  document.querySelectorAll('[data-rl]').forEach(el=>{
+    const lift=el.dataset.rl,pct=parseFloat(el.dataset.rp),pr=S.prs[lift]||0;
+    if(pr>0){el.className='rb';el.textContent=`参考 ${Math.round(pct*100)}% = ${cw(pr,pct,S.prs.unit)} ${S.prs.unit}`;}
+    else{el.className='';el.style.cssText='font-size:11px;color:#555';el.textContent='请先填PR';}
+  });
+  document.querySelectorAll('[data-unit-toggle]').forEach(b=>b.textContent=`单位: ${S.prs.unit}`);
+  document.querySelectorAll('.pi .pir span').forEach(s=>s.textContent=S.prs.unit);
+}
+
+// ── NUTRITION ───────────────────────────────────────────────────────────────
+function rNutrition(){
+  const isT=nDate===toISO(),nd=S.nutrition[nDate]||{date:nDate,meals:[]},meals=nd.meals||[],nt=S.plan.nt||{};
+  const dn=`<div class="dn">
+    <button data-nd="-1">←</button>
+    <div style="text-align:center"><div style="font-size:15px;font-weight:600;color:${isT?'#27eab6':'#e0e0e0'}">${disp(nDate)}</div>
+    ${isT?'<div style="font-size:10px;color:#27eab6">今天</div>':''}</div>
+    <button data-nd="1" ${nDate>=toISO()?'disabled style="opacity:.3"':''}>→</button></div>`;
+  const ntB=nt.p?`<div class="tb-banner"><span style="font-size:11px;color:#555">📌 本周目标</span>
+    ${[{l:'蛋白质',v:nt.p,c:'#5bb8f5',u:'g'},{l:'碳水',v:nt.c,c:'#f5c842',u:'g'},{l:'脂肪',v:nt.f,c:'#f59142',u:'g'},{l:'热量',v:kcal(nt.p,nt.c,nt.f),c:'#27eab6',u:'kcal'}]
+      .map(x=>`<span style="font-size:11px;color:#888">${x.l} <b style="color:${x.c}">${x.v}${x.u}</b></span>`).join('')}
+  </div>`:'';
+  const ms=meals.length?meals.map(m=>rMeal(m)).join(''):`<div class="empty">暂无记录，点击下方添加餐食</div>`;
+  return`${dn}${ntB}${ms}
+    <button class="btn-o" data-add-meal="${nDate}">+ 添加餐食</button>
+    ${meals.length?rTotals(meals,nt):''}`;
+}
+
+function rMeal(m){
+  const cal=kcal(m.protein,m.carbs,m.fat);
+  return`<div class="mw" id="mw-${m.id}">
+    <div class="mh">
+      <input class="mn" type="text" value="${esc(m.name)}" placeholder="餐食名称" data-mn="${m.id}" data-mdate="${nDate}">
+      <span class="mk" id="mkcal-${m.id}">${cal} kcal</span>
+      <button class="ib" data-mtog="${m.id}">▼</button>
+      <button class="ib" style="color:#c05050" data-mdel="${m.id}" data-mdate="${nDate}">✕</button>
+    </div>
+    <div id="mdet-${m.id}"><div class="md">
+      <div class="mf"><label>蛋白质</label><div class="mi"><input type="number" min="0" step="1" value="${m.protein||''}" placeholder="0" style="border-color:#5bb8f544;color:#5bb8f5" data-mm="${m.id}" data-mdate="${nDate}" data-mf="protein"><span>g</span></div></div>
+      <div class="mf"><label>碳水</label><div class="mi"><input type="number" min="0" step="1" value="${m.carbs||''}" placeholder="0" style="border-color:#f5c84244;color:#f5c842" data-mm="${m.id}" data-mdate="${nDate}" data-mf="carbs"><span>g</span></div></div>
+      <div class="mf"><label>脂肪</label><div class="mi"><input type="number" min="0" step="1" value="${m.fat||''}" placeholder="0" style="border-color:#f5914244;color:#f59142" data-mm="${m.id}" data-mdate="${nDate}" data-mf="fat"><span>g</span></div></div>
+      <div class="mkcal"><span style="font-size:10px;color:#666">本餐热量</span><span class="v" id="mkc-${m.id}">${cal}</span><span class="u">kcal</span></div>
+    </div></div>
+  </div>`;
+}
+
+function rTotals(meals,nt){
+  const tp=meals.reduce((a,m)=>a+(m.protein||0),0),tc=meals.reduce((a,m)=>a+(m.carbs||0),0),tf=meals.reduce((a,m)=>a+(m.fat||0),0),tk=kcal(tp,tc,tf);
+  const tkT=nt.p?kcal(nt.p,nt.c,nt.f):0;
+  function nb(lbl,act,tgt,col){
+    const ov=tgt&&act>tgt,pct=tgt?Math.min(act/tgt*100,100):0;
+    const ds=tgt?`${Math.round(act)}/${tgt}${lbl==='热量'?'kcal':'g'}`:`${Math.round(act)}${lbl==='热量'?'kcal':'g'}`;
+    return`<div class="ni"><div class="nh"><span>${lbl}</span><span style="color:${ov?'#e06060':col}">${ds}</span></div>
+      <div class="pb"><div class="pf" style="width:${pct}%;background:${ov?'#c04444':col}"></div></div></div>`;
+  }
+  return`<div class="card" id="daily-totals" style="margin-top:12px">
+    <div style="font-size:12px;color:#666;font-weight:600;margin-bottom:10px">全天合计</div>
+    <div class="tg">${nb('蛋白质',tp,nt.p,'#5bb8f5')}${nb('碳水',tc,nt.c,'#f5c842')}${nb('脂肪',tf,nt.f,'#f59142')}${nb('热量',tk,tkT,'#27eab6')}</div>
+  </div>`;
+}
+
+// ── WEIGHT ──────────────────────────────────────────────────────────────────
+function rWeight(){
+  const isT=wDate===toISO(),entry=S.weights.find(e=>e.date===wDate),unit=S.prs.unit;
+  const dn=`<div class="dn">
+    <button data-wd="-1">←</button>
+    <div style="text-align:center"><div style="font-size:15px;font-weight:600;color:${isT?'#27eab6':'#e0e0e0'}">${disp(wDate)}</div>
+    ${isT?'<div style="font-size:10px;color:#27eab6">今天</div>':''}</div>
+    <button data-wd="1" ${wDate>=toISO()?'disabled style="opacity:.3"':''}>→</button></div>`;
+  const ec=entry
+    ?`<div class="wec"><div style="font-size:11px;color:#666;margin-bottom:4px">当日体重</div>
+       <div style="font-size:36px;font-weight:700;color:#27eab6;line-height:1.1">${entry.weight}<span style="font-size:16px;color:#555;margin-left:4px">${entry.unit}</span></div>
+       <button class="btn-g" style="margin-top:12px" data-del-w="${wDate}">删除记录</button></div>`
+    :`<div class="wec"><div style="font-size:12px;color:#666;margin-bottom:12px">${isT?'记录今日体重':'记录 '+disp(wDate)+' 体重'}</div>
+       <div class="row" style="justify-content:center;gap:8px">
+         <input id="wi" type="number" min="0" step=".1" placeholder="0.0"
+           style="width:100px;background:#0f0f0f;border:1px solid #333;border-radius:8px;color:#e0e0e0;font-size:24px;font-weight:600;padding:8px 12px;text-align:center;outline:none">
+         <span style="font-size:13px;color:#aaa;padding:8px 0">${unit}</span>
+       </div>
+       <button class="btn-p" style="margin-top:12px" data-save-w="${wDate}">保存</button></div>`;
+  const sorted=[...S.weights].sort((a,b)=>a.date.localeCompare(b.date));
+  return`${dn}${ec}
+    <div><div style="font-size:12px;color:#666;font-weight:600;margin-bottom:10px">体重趋势 <span style="color:#444;font-weight:400">(${S.weights.length} 条记录)</span></div>
+    ${rChart(sorted)}</div>`;
+}
+
+function rChart(entries){
+  if(entries.length<2)return`<div class="cw" style="display:flex;align-items:center;justify-content:center;height:120px;color:#444;font-size:13px">记录至少 2 天体重后显示趋势图</div>`;
+  const W=560,H=160,PL=40,PR=16,PT=10,PB=28,IW=W-PL-PR,IH=H-PT-PB;
+  const last=entries.slice(-40);
+  const vals=last.map(e=>e.weight),mn=Math.min(...vals),mx=Math.max(...vals),rng=(mx-mn)||1,pad=rng*.2;
+  const xs=i=>PL+i/(last.length-1)*IW,ys=v=>PT+IH-(v-(mn-pad))/(rng+2*pad)*IH;
+  const pts=last.map((e,i)=>`${xs(i).toFixed(1)},${ys(e.weight).toFixed(1)}`).join(' ');
+  const xl=[0,Math.floor(last.length/2),last.length-1].filter(i=>i<last.length).map(i=>{
+    const[,m,d]=last[i].date.split('-').map(Number);
+    return`<text x="${xs(i).toFixed(1)}" y="${H-4}" text-anchor="middle" fill="#666" font-size="10">${m}/${d}</text>`;
+  });
+  const step=rng>10?Math.ceil(rng/4):rng>4?2:1;
+  const yl=[],gl=[];
+  for(let v=Math.ceil((mn-pad)/step)*step;v<=mx+pad;v+=step){
+    const y=ys(v);if(y<PT||y>PT+IH)continue;
+    yl.push(`<text x="${PL-4}" y="${y.toFixed(1)}" text-anchor="end" dominant-baseline="middle" fill="#666" font-size="10">${v}</text>`);
+    gl.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.05)" stroke-width="1"/>`);
+  }
+  const dots=last.map((e,i)=>`<circle cx="${xs(i).toFixed(1)}" cy="${ys(e.weight).toFixed(1)}" r="3" fill="#27eab6"/>`).join('');
+  return`<div class="cw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block">
+    ${gl.join('')}${yl.join('')}${xl.join('')}
+    <polyline points="${pts}" fill="none" stroke="#27eab6" stroke-width="2"/>
+    ${dots}</svg></div>`;
+}
+
+// ── EVENTS (delegation) ──────────────────────────────────────────────────────
+document.addEventListener('change',e=>{
+  const t=e.target;
+  // PR field
+  if(t.dataset.pr){S.prs[t.dataset.pr]=parseFloat(t.value)||0;sv();updRef();return;}
+  // Log field
+  if(t.dataset.lf){
+    const{lf,ld,le,lp}=t.dataset,k=`${pDate}_${ld}`;
+    if(!S.logs[k])S.logs[k]={m:{},a:{},s:{}};
+    if(!S.logs[k][lf][le])S.logs[k][lf][le]={};
+    const v=t.value.trim();
+    if(v==='')delete S.logs[k][lf][le][lp];
+    else S.logs[k][lf][le][lp]=lp==='reps'?v:parseFloat(v);
+    sv();return;
+  }
+  // Macro field
+  if(t.dataset.mm){
+    const{mm,mdate,mf}=t.dataset;
+    if(!S.nutrition[mdate])return;
+    const m=S.nutrition[mdate].meals.find(x=>x.id===mm);if(!m)return;
+    m[mf]=parseFloat(t.value)||0;sv();
+    const cal=kcal(m.protein,m.carbs,m.fat);
+    const k1=document.getElementById(`mkcal-${mm}`),k2=document.getElementById(`mkc-${mm}`);
+    if(k1)k1.textContent=cal+' kcal';if(k2)k2.textContent=cal;
+    const tot=document.getElementById('daily-totals');
+    if(tot)tot.outerHTML=rTotals(S.nutrition[mdate].meals,S.plan.nt||{});
+    return;
+  }
+  // Meal name
+  if(t.dataset.mn){
+    const{mn,mdate}=t.dataset;
+    if(!S.nutrition[mdate])return;
+    const m=S.nutrition[mdate].meals.find(x=>x.id===mn);if(m){m.name=t.value;sv();}return;
+  }
+  // Accessory group selection
+  if(t.dataset.sg){
+    const{sg,sd}=t.dataset,k=`${pDate}_${sd}`;
+    if(!S.logs[k])S.logs[k]={m:{},a:{},s:{}};
+    S.logs[k].s[sg]=t.value;sv();
+    const day=S.plan.days.find(d=>d.id===sd);
+    if(day){
+      const card=document.getElementById(`dc-${sd}`);
+      if(card){const tmp=document.createElement('div');tmp.innerHTML=rDayCard(day,S.plan.days.indexOf(day)===todayIdx());card.replaceWith(tmp.firstChild);}
+    }
+    return;
+  }
+});
+
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('button,input[type=button]')||e.target;
+  // Plan date nav
+  if(btn.dataset.pd){pDate=addD(pDate,parseInt(btn.dataset.pd));render();return;}
+  // Nutrition date nav
+  if(btn.dataset.nd){nDate=addD(nDate,parseInt(btn.dataset.nd));render();return;}
+  // Weight date nav
+  if(btn.dataset.wd){wDate=addD(wDate,parseInt(btn.dataset.wd));render();return;}
+  // Unit toggle
+  if(btn.dataset.unitToggle!==undefined){S.prs.unit=S.prs.unit==='kg'?'lbs':'kg';sv();updRef();return;}
+  // Add meal
+  if(btn.dataset.addMeal){
+    const date=btn.dataset.addMeal;
+    if(!S.nutrition[date])S.nutrition[date]={date,meals:[]};
+    const names=['早饭','午饭','晚饭','加餐'];
+    const idx=S.nutrition[date].meals.length;
+    S.nutrition[date].meals.push({id:uid(),name:names[idx]||`加餐${idx-2}`,protein:0,carbs:0,fat:0});
+    sv();render();return;
+  }
+  // Delete meal
+  if(btn.dataset.mdel){
+    const{mdel,mdate}=btn.dataset;
+    if(S.nutrition[mdate])S.nutrition[mdate].meals=S.nutrition[mdate].meals.filter(m=>m.id!==mdel);
+    sv();render();return;
+  }
+  // Toggle meal detail
+  if(btn.dataset.mtog){
+    const det=document.getElementById(`mdet-${btn.dataset.mtog}`);
+    if(det){const hidden=det.style.display==='none';det.style.display=hidden?'':'none';btn.textContent=hidden?'▼':'▶';}
+    return;
+  }
+  // Save weight
+  if(btn.dataset.saveW){
+    const inp=document.getElementById('wi');if(!inp)return;
+    const w=parseFloat(inp.value);if(isNaN(w)||w<=0)return;
+    const date=btn.dataset.saveW;
+    S.weights=S.weights.filter(e=>e.date!==date);
+    S.weights.push({date,weight:w,unit:S.prs.unit});
+    sv();render();return;
+  }
+  // Delete weight
+  if(btn.dataset.delW){S.weights=S.weights.filter(e=>e.date!==btn.dataset.delW);sv();render();return;}
+  // Expand accessory
+  const ah=e.target.closest('[data-exp]');
+  if(ah){
+    const id=ah.dataset.exp;if(exp.has(id))exp.delete(id);else exp.add(id);
+    const m=id.match(/^exp-(\w+)-/);
+    if(m){const day=S.plan.days.find(d=>d.id===m[1]);if(day){
+      const card=document.getElementById(`dc-${m[1]}`);
+      if(card){const tmp=document.createElement('div');tmp.innerHTML=rDayCard(day,S.plan.days.indexOf(day)===todayIdx());card.replaceWith(tmp.firstChild);}
+    }}
+    return;
+  }
+  // Weight input enter key support
+  if(e.target.id==='wi'&&e.key==='Enter'){
+    const saveBtn=document.querySelector('[data-save-w]');if(saveBtn)saveBtn.click();
+  }
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.target.id==='wi'&&e.key==='Enter'){
+    const saveBtn=document.querySelector('[data-save-w]');if(saveBtn)saveBtn.click();
+  }
+});
+
+S=loadS();render();
+</script>
+</body>
+</html>
